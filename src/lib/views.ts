@@ -7,7 +7,18 @@ let tableReady = false;
 
 function getPool(): Pool {
 	if (!pool) {
-		pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
+		// Prefer the discrete PG* vars — the same credentials EmDash's own pool
+		// uses. DATABASE_URL in this deployment can carry a stale password.
+		pool = process.env.PGHOST
+			? new Pool({
+					host: process.env.PGHOST,
+					port: process.env.PGPORT ? Number(process.env.PGPORT) : 5432,
+					user: process.env.PGUSER,
+					password: process.env.PGPASSWORD,
+					database: process.env.PGDATABASE,
+					max: 4,
+				})
+			: new Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
 	}
 	return pool;
 }
