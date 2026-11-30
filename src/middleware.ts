@@ -63,6 +63,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		return context.redirect(cityRedirectTarget, 301);
 	}
 
+	// Legacy taxonomy archive path: EmDash's built-in taxonomy route claims
+	// "/category/<existing-term>" and redirects it home. Our canonical archive
+	// lives at "/blog/category/<term>"; intercept here so a real term never
+	// bounces to "/". (A nonexistent term already 301s via src/pages/category.)
+	const legacyCat = /^\/category\/([^/]+)\/?$/.exec(pathname);
+	if (legacyCat) {
+		return context.redirect(`/blog/category/${legacyCat[1]}${context.url.search}`, 301);
+	}
+
 	const response = await next();
 
 	// Long cache for hashed/static assets
