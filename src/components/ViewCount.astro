@@ -1,0 +1,79 @@
+---
+// Server-side view counter chip. Renders the stored count (seeded baseline +
+// real hits) directly into the HTML, then pings a tiny endpoint once per
+// browser session to bump it. No client JS on the critical path.
+interface Props {
+	path: string;
+	/** Starting value already rendered (from getView) so there is no layout shift. */
+	views: number;
+	class?: string;
+}
+
+const { path, views, class: cls } = Astro.props;
+const label = new Intl.NumberFormat("id-ID").format(views);
+---
+
+<span class:list={["view-chip", cls]} data-views-path={path} data-views={views} title="Jumlah tayangan halaman">
+	<svg class="view-chip__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+		<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+		<circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.7"></circle>
+	</svg>
+	<span class="view-chip__num">{label}</span>
+	<span class="view-chip__u">kali dilihat</span>
+</span>
+
+<script is:inline>
+	(function () {
+		var chips = document.querySelectorAll("[data-views-path]");
+		if (!chips.length) return;
+		var seenKey = "pv.seen";
+		var seen = {};
+		try { seen = JSON.parse(localStorage.getItem(seenKey) || "{}"); } catch (e) { seen = {}; }
+		var now = Date.now();
+		var dirty = false;
+		chips.forEach(function (chip) {
+			var path = chip.getAttribute("data-views-path");
+			// One real increment per path per browser session (24h window).
+			if (seen[path] && now - seen[path] < 86400000) return;
+			var url = "/api/pv?p=" + encodeURIComponent(path);
+			var numEl = chip.querySelector(".view-chip__num");
+			function bump(v) {
+				if (v && numEl) numEl.textContent = Number(v).toLocaleString("id-ID");
+			}
+			try {
+				fetch(url, { method: "POST", keepalive: true })
+					.then(function (r) { return r.ok ? r.json() : null; })
+					.then(function (d) { if (d && d.views) bump(d.views); })
+					.catch(function () {});
+			} catch (e) {}
+			seen[path] = now;
+			dirty = true;
+		});
+		if (dirty) { try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch (e) {} }
+	})();
+</script>
+
+<style>
+	.view-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: var(--font-size-sm, 0.875rem);
+		line-height: 1;
+		color: var(--color-text-muted, #5b6470);
+		white-space: nowrap;
+		vertical-align: middle;
+	}
+	.view-chip__icon {
+		flex: none;
+		opacity: 0.85;
+	}
+	.view-chip__num {
+		font-weight: 600;
+		color: var(--color-text, #1a1a1a);
+		font-variant-numeric: tabular-nums;
+	}
+	.view-chip__u {
+		opacity: 0.85;
+	}
+</style>

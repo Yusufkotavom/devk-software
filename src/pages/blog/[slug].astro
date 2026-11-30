@@ -18,6 +18,8 @@ import Breadcrumb from "../../components/Breadcrumb.astro";
 import { formatDate } from "../../utils/locale";
 import { getReadingTime } from "../../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import { getView, normPath } from "../../lib/views";
+import ViewCount from "../../components/ViewCount.astro";
 import { buildOgImageUrl } from "../../lib/og/url";
 import { getSiteOrigin } from "../../utils/origin";
 import { webpSrc } from "../../utils/imageSrc";
@@ -166,6 +168,8 @@ const hasHeadings = (post.data.content ?? []).some(
 import { getWhatsAppSettings, buildWhatsAppHref } from "../../utils/whatsapp";
 
 const setting = await getWhatsAppSettings();
+const viewPath = normPath(`/blog/${slug}`);
+const viewCount = await getView(viewPath);
 const postUrl = `${siteOrigin}${Astro.url.pathname}`;
 const postWaUrl = buildWhatsAppHref(setting, {
 	pageUrl: postUrl,
@@ -256,6 +260,7 @@ const postBodyBottom = postBodyBlocks.slice(postBodySplit);
 							}
 							<span>{readingTime} min read</span>
 						</p>
+						<ViewCount path={viewPath} views={viewCount} />
 					</div>
 				</div>
 			</div>
