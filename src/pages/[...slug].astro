@@ -29,6 +29,32 @@ const seo = getSeoMeta(page, {
 	...heroDefaults,
 	defaultOgImage: heroDefaults.defaultOgImage ?? buildOgImageUrl(siteOrigin, "pages", slug),
 });
+
+// --- Per-kota Service schema untuk halaman jasa-cetak-buku-<kota> & cetak-buku-satuan-<kota> ---
+const cityMatch = /^(jasa-cetak-buku|cetak-buku-satuan)-([a-z-]+)$/.exec(String(page.id));
+const cityName = cityMatch
+	? cityMatch[2].split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
+	: null;
+const svcLabel = cityMatch ? (cityMatch[1] === "cetak-buku-satuan" ? `Cetak Buku Satuan ${cityName}` : `Jasa Cetak Buku ${cityName}`) : null;
+const cityServiceLd = cityName
+	? {
+			"@context": "https://schema.org",
+			"@type": "Service",
+			"@id": `${siteOrigin}/${page.id}#service`,
+			"serviceType": svcLabel,
+			"name": svcLabel,
+			"description": seo.description ?? undefined,
+			"url": `${siteOrigin}/${page.id}`,
+			"areaServed": { "@type": "City", "name": cityName },
+			"provider": { "@id": `${siteOrigin}/#organization` },
+			"offers": {
+				"@type": "Offer",
+				"priceCurrency": "IDR",
+				"availability": "https://schema.org/InStock",
+				"itemOffered": { "@type": "Service", "name": svcLabel },
+			},
+		}
+	: null;
 ---
 
 <Base
@@ -40,6 +66,11 @@ const seo = getSeoMeta(page, {
 	robots={seo.robots}
 	content={{ collection: "pages", id: page.data.id, slug: page.id }}
 >
+	{cityServiceLd && (
+		<Fragment slot="head">
+			<script type="application/ld+json" set:html={JSON.stringify(cityServiceLd)} />
+		</Fragment>
+	)}
 	<PageView page={page as any} />
 	<RelatedLinks slug={String(page.id)} pageTitle={page.data.title} pageUrl={`${siteOrigin}/${page.id}`} />
 </Base>

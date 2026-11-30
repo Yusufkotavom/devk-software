@@ -91,6 +91,7 @@ const readingTime = getReadingTime(post.data.content);
 // This post's tags are already hydrated onto the entry by getEmDashEntry —
 // no extra query needed.
 const tags = post.data.terms?.tag ?? [];
+const categories = post.data.terms?.category ?? [];
 
 // Fetch recent posts with semantic topic prioritization.
 const { entries: allRecentPosts, cacheHint: recentPostsCacheHint } =
@@ -207,6 +208,19 @@ const postBodyBottom = postBodyBlocks.slice(postBodySplit);
 							{ label: post.data.title },
 						]}
 					/>
+					{
+						categories.length > 0 && (
+							<ul class="chips post-header__cats" aria-label="Kategori">
+								{categories.map((c) => (
+									<li>
+										<a href={`/blog/category/${c.slug}`} class="chip chip--cat">
+											{c.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						)
+					}
 					{
 						tags.length > 0 && (
 							<ul class="chips post-header__tags" aria-label="Tags">
@@ -709,6 +723,17 @@ const postBodyBottom = postBodyBlocks.slice(postBodySplit);
 
 	.post-header__tags {
 		margin-block-end: var(--spacing-5);
+	}
+
+	.post-header__cats {
+		margin-block-end: var(--spacing-2);
+	}
+
+	.post-header__cats .chip--cat {
+		background: var(--color-accent, #1040c0);
+		color: var(--color-on-accent, #fff);
+		border-color: transparent;
+		font-weight: 600;
 	}
 
 	.post-header__lead {
